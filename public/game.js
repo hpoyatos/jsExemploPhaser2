@@ -51,6 +51,20 @@ function create() {
 
     // Controles
     cursors = this.input.keyboard.createCursorKeys();
+
+    // Obstáculos (árvores)
+    const trees = this.physics.add.staticGroup();
+    const treePositions = [
+        [250, 200], [600, 250], [900, 400],
+        [350, 700], [1100, 600], [1300, 300],
+        [780, 820], [1400, 950], [200, 950]
+    ];
+
+    treePositions.forEach(([x, y]) => {
+        trees.create(x, y, 'tree').setScale(2).refreshBody();
+    });
+
+    this.physics.add.collider(player, trees);
 }
 
 function update() {
