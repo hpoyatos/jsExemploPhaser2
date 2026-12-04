@@ -79,6 +79,53 @@ function create() {
     swordHitbox.body.setSize(24, 24);
     swordHitbox.body.enable = false;
     swordHitbox.setVisible(false);
+
+    // Animação do Slime quicando
+    this.anims.create({
+        key: 'slime-bounce',
+        frames: this.anims.generateFrameNumbers('slime', { start: 0, end: 1 }),
+        frameRate: 4,
+        repeat: -1
+    });
+
+    // Spawn dos inimigos
+    enemies = this.physics.add.group();
+    const slimeSpawns = [
+        [700, 300], [1000, 500], [500, 800],
+        [1200, 800], [950, 200]
+    ];
+
+    slimeSpawns.forEach(([x, y]) => {
+    const slime = enemies.create(x, y, 'slime', 0).setScale(2);
+        slime.setCollideWorldBounds(true);
+        slime.play('slime-bounce');
+        slime.hp = 3;
+        slime.isStunned = false;
+    });
+
+    // Colisões dos inimigos
+    this.physics.add.collider(enemies, trees);
+    this.physics.add.collider(enemies, enemies);
+
+    // Combate: Espada -> Inimigo
+    this.physics.add.overlap(swordHitbox, enemies, (hitbox, enemy) => {
+        if (enemy.isStunned) return;
+        enemy.hp -= 1;
+        enemy.isStunned = true;
+        enemy.setTint(0xff0000);
+
+        const angle = Phaser.Math.Angle.Between(player.x, player.y, enemy.x, enemy.y);
+        enemy.setVelocity(Math.cos(angle) * 250, Math.sin(angle) * 250);
+
+        this.time.delayedCall(250, () => {
+            if (!enemy.active) return;
+            enemy.clearTint();
+            enemy.isStunned = false;
+            if (enemy.hp <= 0) {
+                enemy.destroy();
+            }
+        });
+    });
 }
 
 function update() {
@@ -120,6 +167,18 @@ function update() {
     if (Phaser.Input.Keyboard.JustDown(attackKey)) {
         performAttack(this);
     }
+
+    // IA dos Inimigos: persegue o herói se estiver a menos de 250px
+    enemies.children.iterate((enemy) => {
+        if (!enemy || enemy.isStunned) return;
+
+        const distance = Phaser.Math.Distance.Between(player.x, player.y, enemy.x, enemy.y);
+        if (distance < 250) {
+            this.physics.moveToObject(enemy, player, 90);
+        } else {
+            enemy.setVelocity(0);
+        }
+    });
 }
 
 function performAttack(scene) 
