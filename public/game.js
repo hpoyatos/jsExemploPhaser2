@@ -19,6 +19,10 @@ const game = new Phaser.Game(config);
 let player, cursors;
 let lastDirection = 'down';
 
+let attackKey, swordHitbox;
+let isAttacking = false;
+let attackOffset = { x: 0, y: 0 };
+
 function preload() {
     this.load.image('grass', 'assets/grass.png');
     this.load.image('tree', 'assets/tree.png');
@@ -65,6 +69,16 @@ function create() {
     });
 
     this.physics.add.collider(player, trees);
+
+    // Ataque
+    attackKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
+
+    // Hitbox da espada
+    swordHitbox = this.physics.add.sprite(0, 0, 'sword').setScale(2);
+    swordHitbox.setOrigin(0.5, 0.85);
+    swordHitbox.body.setSize(24, 24);
+    swordHitbox.body.enable = false;
+    swordHitbox.setVisible(false);
 }
 
 function update() {
@@ -96,4 +110,61 @@ function update() {
         player.anims.stop();
         player.setFrame(0);
     }
+
+    // Mantém a espada acompanhando o herói durante o golpe
+    if (isAttacking) {
+        swordHitbox.setPosition(player.x + attackOffset.x, player.y + attackOffset.y);
+    }
+
+    // Dispara o ataque ao pressionar Espaço
+    if (Phaser.Input.Keyboard.JustDown(attackKey)) {
+        performAttack(this);
+    }
+}
+
+function performAttack(scene) 
+{
+    if (isAttacking) return;
+
+    isAttacking = true;
+
+    let startAngle = -45;
+    let endAngle = 45;
+    attackOffset = { x: 0, y: 0 };
+
+    if (lastDirection === 'up') {
+        attackOffset = { x: 0, y: -22 };
+        startAngle = -55;
+        endAngle = 55;
+    } else if (lastDirection === 'down') {
+        attackOffset = { x: 0, y: 26 };
+        startAngle = 125;
+        endAngle = 235;
+    } else if (lastDirection === 'right') {
+        attackOffset = { x: 24, y: 4 };
+        startAngle = 35;
+        endAngle = 145;
+    } else if (lastDirection === 'left') {
+        attackOffset = { x: -24, y: 4 };
+        startAngle = -145;
+        endAngle = -35;
+    }
+
+    swordHitbox.setPosition(player.x + attackOffset.x, player.y + attackOffset.y);
+    swordHitbox.setAngle(startAngle);
+    swordHitbox.body.enable = true;
+    swordHitbox.setVisible(true);
+
+    // Animação de corte (swing) usando Tween
+    scene.tweens.add({
+        targets: swordHitbox,
+        angle: endAngle,
+        duration: 150,
+        ease: 'Power2',
+        onComplete: () => {
+            swordHitbox.body.enable = false;
+            swordHitbox.setVisible(false);
+            isAttacking = false;
+        }
+    });
 }
