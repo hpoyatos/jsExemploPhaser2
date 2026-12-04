@@ -23,6 +23,11 @@ let attackKey, swordHitbox;
 let isAttacking = false;
 let attackOffset = { x: 0, y: 0 };
 
+let hpText;
+let isInvulnerable = false;
+let playerHP = 5;
+
+
 function preload() {
     this.load.image('grass', 'assets/grass.png');
     this.load.image('tree', 'assets/tree.png');
@@ -123,9 +128,50 @@ function create() {
             enemy.isStunned = false;
             if (enemy.hp <= 0) {
                 enemy.destroy();
+                checkVictory(this);
             }
         });
     });
+
+    // Dano: Inimigo -> Jogador
+    this.physics.add.overlap(player, enemies, () => {
+        if (isInvulnerable) return;
+
+        playerHP -= 1;
+        isInvulnerable = true;
+        hpText.setText('VIDA: ' + '❤️'.repeat(Math.max(0, playerHP)));
+        this.cameras.main.shake(150, 0.01);
+        player.setTint(0xff0000);
+
+
+        if (playerHP <= 0) {
+            this.physics.pause();
+            player.anims.stop();
+            hpText.setText('GAME OVER - Aperte F5 para reiniciar');
+            return;
+        }
+
+        this.time.delayedCall(1000, () => {
+            isInvulnerable = false;
+            player.clearTint();
+
+        });
+    });
+
+    // HUD Fixo na câmera
+    hpText = this.add.text(16, 16, 'VIDA: ❤️❤️❤️❤️❤️', {
+        fontSize: '22px',
+        fill: '#ffffff',
+        backgroundColor: '#00000088',
+        padding: { x: 10, y: 6 }
+    }).setScrollFactor(0);
+
+    this.add.text(16, 560, 'Setas: Mover | Espaço: Atacar', {
+        fontSize: '16px',
+        fill: '#ffffff',
+        backgroundColor: '#00000088',
+        padding: { x: 8, y: 4 }
+    }).setScrollFactor(0);
 }
 
 function update() {
@@ -179,6 +225,8 @@ function update() {
             enemy.setVelocity(0);
         }
     });
+
+    if (playerHP <= 0) return;
 }
 
 function performAttack(scene) 
@@ -226,4 +274,10 @@ function performAttack(scene)
             isAttacking = false;
         }
     });
+}
+
+function checkVictory(scene) {
+  if (enemies.countActive(true) === 0) {
+    hpText.setText('VITÓRIA! Todos os slimes derrotados!');
+  }
 }
